@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản trị & Vận hành ATM — NovaBank</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">NB</div>
+        <div>
+          <div class="brand-title">NovaBank</div>
+          <div class="brand-sub">Admin & Operator</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link">Tổng quan tài khoản</a>
+        <a href="transfer.html" class="nav-link">Chuyển khoản & Hóa đơn</a>
+        <a href="atm.html" class="nav-link">Cây ATM Mô phỏng</a>
+        <a href="history.html" class="nav-link">Lịch sử giao dịch</a>
+        <a href="admin.html" id="adminNavLink" class="nav-link active">Quản trị & Vận hành</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="name" id="sidebarUserName">---</div>
+          <div class="role" id="sidebarUserRole">---</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Trung tâm Quản trị & Vận hành ATM</h1>
+          <p>Tiếp quỹ theo mệnh giá, bật/tắt/bảo trì máy ATM, đối soát cuối ngày & xử lý thẻ bị giữ</p>
+        </div>
+        <button class="btn btn-primary" onclick="loadAdminAll()">Làm mới dữ liệu</button>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <div class="stat-label">Khách hàng</div>
+          <div class="stat-value mono" id="kpiUsers">0</div>
+          <div class="stat-sub" id="kpiActiveUsers">0 đang hoạt động</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng tiền gửi hệ thống</div>
+          <div class="stat-value mono" id="kpiSystemBalance">0 đ</div>
+          <div class="stat-sub" id="kpiAccounts">0 tài khoản</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tiền mặt tại mạng ATM</div>
+          <div class="stat-value mono" id="kpiAtmCash">0 đ</div>
+          <div class="stat-sub" id="kpiAtms">0/0 máy Online</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Giao dịch hôm nay</div>
+          <div class="stat-value mono" id="kpiTodayTx">0</div>
+          <div class="stat-sub" id="kpiLockedCards">0 khóa / 0 giữ thẻ</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('atm', this)">Quản lý & Tiếp quỹ ATM</button>
+        <button class="tab-btn" onclick="switchAdminTab('reconcile', this)">Đối soát cuối ngày ATM</button>
+        <button class="tab-btn" onclick="switchAdminTab('users', this)">Khách hàng, Tài khoản & Thẻ</button>
+        <button class="tab-btn" onclick="switchAdminTab('tx', this)">Giám sát Giao dịch</button>
+        <button class="tab-btn" onclick="switchAdminTab('logs', this)">Nhật ký Audit</button>
+      </div>
+
+      <!-- Tab ATM -->
+      <section id="tab-atm">
+        <div class="grid-2" style="grid-template-columns:1.7fr 1fr;align-items:start;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Danh sách cây ATM & Cơ cấu mệnh giá</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã máy</th>
+                    <th>Địa điểm & Mệnh giá</th>
+                    <th>Quỹ tiền mặt</th>
+                    <th>Trạng thái</th>
+                    <th>Vận hành</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAtmBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Thêm máy ATM mới (Admin)</div></div>
+            <form id="createAtmForm">
+              <div class="form-group">
+                <label>Mã máy ATM</label>
+                <input type="text" id="newAtmCode" placeholder="ATM-HCM-02" required>
+              </div>
+              <div class="form-group">
+                <label>Địa điểm lắp đặt</label>
+                <input type="text" id="newAtmLocation" placeholder="Quận 7, TP.HCM" required>
+              </div>
+              <div class="form-group">
+                <label>Quỹ tiền mặt ban đầu (VND)</label>
+                <input type="number" id="newAtmCash" value="150000000" min="0" step="1000000" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Tạo máy ATM</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Reconciliations -->
+      <section id="tab-reconcile" class="hidden">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Lịch sử Đối soát cuối ngày giữa ATM và Ngân hàng lõi</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đối soát</th>
+                  <th>Máy ATM</th>
+                  <th>Rút trong ngày</th>
+                  <th>Nộp trong ngày</th>
+                  <th>Đảo GD</th>
+                  <th>Quỹ ATM / Khay</th>
+                  <th>Kết quả</th>
+                  <th>Người đối soát</th>
+                </tr>
+              </thead>
+              <tbody id="adminReconcileBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Users -->
+      <section id="tab-users" class="hidden">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Quản lý Người dùng, Tài khoản & Thẻ ATM (Mở khóa / Cấp trả thẻ Retained)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Người dùng</th>
+                  <th>Thông tin liên hệ</th>
+                  <th>Trạng thái User</th>
+                  <th>Tài khoản & Thẻ ATM</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Transactions -->
+      <section id="tab-tx" class="hidden">
+        <div class="card">
+          <div class="card-header"><div class="card-title">100 Giao dịch gần nhất toàn hệ thống (Append-Only)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã GD</th>
+                  <th>STK</th>
+                  <th>Loại</th>
+                  <th>Kênh / Xác thực</th>
+                  <th>Số tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Mô tả</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="adminTxBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Logs -->
+      <section id="tab-logs" class="hidden">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Nhật ký kiểm toán (Audit Logs - Append-Only)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Tác nhân</th>
+                  <th>Hành động</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Tiếp quỹ ATM theo mệnh giá -->
+  <div class="modal-backdrop" id="replenishModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Tiếp quỹ theo mệnh giá: <span class="mono" id="replenishMachineLabel"></span></div>
+        <button class="btn btn-secondary btn-sm" onclick="closeAdminModal('replenishModal')">Đóng</button>
+      </div>
+      <form id="replenishForm">
+        <input type="hidden" id="replenishMachineId">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Số tờ 500.000đ</label>
+            <input type="number" id="rep500" min="0" value="100" class="mono">
+          </div>
+          <div class="form-group">
+            <label>Số tờ 200.000đ</label>
+            <input type="number" id="rep200" min="0" value="100" class="mono">
+          </div>
+          <div class="form-group">
+            <label>Số tờ 100.000đ</label>
+            <input type="number" id="rep100" min="0" value="100" class="mono">
+          </div>
+          <div class="form-group">
+            <label>Số tờ 50.000đ</label>
+            <input type="number" id="rep50" min="0" value="100" class="mono">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận nạp tiền vào khay ATM</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Đối soát cuối ngày ATM -->
+  <div class="modal-backdrop" id="reconcileModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Đối soát cuối ngày: <span class="mono" id="reconcileMachineLabel"></span></div>
+        <button class="btn btn-secondary btn-sm" onclick="closeAdminModal('reconcileModal')">Đóng</button>
+      </div>
+      <form id="reconcileForm">
+        <input type="hidden" id="reconcileMachineId">
+        <div class="form-group">
+          <label>Tiền mặt kiểm đếm thực tế tại két ATM (VND)</label>
+          <input type="number" id="reconcilePhysicalCash" min="0" step="50000" class="mono" required>
+        </div>
+        <div class="form-group">
+          <label>Ghi chú biên bản đối soát</label>
+          <input type="text" id="reconcileNote" placeholder="Để trống để hệ thống tự ghi kết luận...">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Chốt đối soát với Ngân hàng lõi</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let currentUserRole = 'Admin';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = requireAuth(['Admin', 'Operator', 'BankStaff']);
+      if (!user) return;
+      currentUserRole = user.role;
+      document.getElementById('createAtmForm').addEventListener('submit', createAtmMachine);
+      document.getElementById('replenishForm').addEventListener('submit', submitReplenishForm);
+      document.getElementById('reconcileForm').addEventListener('submit', submitReconcileForm);
+      await loadAdminAll();
+    });
+
+    function openAdminModal(id) { document.getElementById(id)?.classList.add('open'); }
+    function closeAdminModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+    function switchAdminTab(tabName, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['atm', 'reconcile', 'users', 'tx', 'logs'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+    }
+
+    async function loadAdminAll() {
+      try {
+        const [dash, atms, recs, users, txs, logs] = await Promise.all([
+          apiFetch('/api/admin/dashboard'),
+          apiFetch('/api/admin/atm-machines'),
+          apiFetch('/api/admin/reconciliations'),
+          apiFetch('/api/admin/users'),
+          apiFetch('/api/admin/transactions?limit=100'),
+          apiFetch('/api/admin/audit-logs?limit=100')
+        ]);
+
+        const k = dash.data;
+        document.getElementById('kpiUsers').textContent = k.totalUsers;
+        document.getElementById('kpiActiveUsers').textContent = `${k.activeUsers} đang hoạt động`;
+        document.getElementById('kpiSystemBalance').textContent = formatVND(k.totalSystemBalance);
+        document.getElementById('kpiAccounts').textContent = `${k.totalAccounts} tài khoản`;
+        document.getElementById('kpiAtmCash').textContent = formatVND(k.totalAtmCash);
+        document.getElementById('kpiAtms').textContent = `${k.onlineAtmMachines}/${k.totalAtmMachines} máy Online`;
+        document.getElementById('kpiTodayTx').textContent = `${k.todayTransactionsCount} GD (${formatVND(k.todayTransactionsVolume)})`;
+        document.getElementById('kpiLockedCards').textContent = `${k.lockedCardsCount} khóa / ${k.retainedCardsCount} giữ thẻ`;
+
+        renderAdminAtms(atms.data || []);
+        renderReconciliations(recs.data || []);
+        renderAdminUsers(users.data || []);
+        renderAdminTxs(txs.data || []);
+        renderAdminLogs(logs.data || []);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function renderAdminAtms(list) {
+      document.getElementById('adminAtmBody').innerHTML = list.map(m => {
+        const denoms = (m.denominations || []).map(d => `${d.denomination / 1000}k:${d.quantity}`).join(' | ');
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700;">${m.machineCode}</td>
+            <td>
+              <div>${m.location}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--text-muted);">${denoms}</div>
+            </td>
+            <td class="mono">${formatVND(m.cashAvailable)}</td>
+            <td>${statusBadgeHtml(m.status)}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="openReplenishModal(${m.id}, '${m.machineCode}')">Nạp tiền</button>
+                <button class="btn btn-secondary btn-sm" onclick="openReconcileModal(${m.id}, '${m.machineCode}', ${m.cashAvailable})">Đối soát</button>
+                <button class="btn btn-secondary btn-sm" onclick="toggleAtmStatus(${m.id}, '${m.status === 'Online' ? 'Maintenance' : 'Online'}')">
+                  ${m.status === 'Online' ? 'Bảo trì' : 'Bật Online'}
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="toggleAtmStatus(${m.id}, 'Off')">Tắt máy</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderReconciliations(list) {
+      const tbody = document.getElementById('adminReconcileBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">Chưa có phiên đối soát cuối ngày nào. Hãy bấm nút "Đối soát" tại tab Quản lý ATM.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td class="mono">${r.reconciliationCode}</td>
+          <td class="mono" style="font-weight:700;">${r.machineCode}</td>
+          <td class="mono">${formatVND(r.coreTotalWithdrawn)}</td>
+          <td class="mono">${formatVND(r.coreTotalDeposited)}</td>
+          <td class="mono">${formatVND(r.coreTotalReversed)}</td>
+          <td class="mono">${formatVND(r.atmReportedCash)} / ${formatVND(r.expectedMachineCash)}</td>
+          <td>${statusBadgeHtml(r.status)}</td>
+          <td>${r.operatorName}<br><small style="color:var(--text-muted);">${formatDateTime(r.createdAt)}</small></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminUsers(users) {
+      document.getElementById('adminUsersBody').innerHTML = users.map(u => {
+        const accountsHtml = (u.accounts || []).map(a => {
+          const cardsHtml = (a.cards || []).map(c => `
+            <div style="margin-top:4px;font-size:12px;">
+              Thẻ <span class="mono">${c.maskedCardNumber}</span> ${statusBadgeHtml(c.status)}
+              ${(c.status === 'Locked' || c.status === 'Retained')
+                ? `<button class="btn btn-primary btn-sm" style="margin-left:6px;" onclick="unlockCard(${c.id})">${c.status === 'Retained' ? 'Cấp trả thẻ' : 'Mở khóa thẻ'}</button>`
+                : ''}
+            </div>
+          `).join('');
+
+          return `
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:#0d1526;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <span class="mono" style="font-weight:700;">${a.accountNumber}</span> (${a.accountType}) — <span class="mono">${formatVND(a.balance)}</span> ${statusBadgeHtml(a.status)}
+                </div>
+                ${(currentUserRole === 'Admin' || currentUserRole === 'BankStaff') ? `<button class="btn btn-secondary btn-sm" onclick="toggleAccountStatus(${a.id}, '${a.status === 'Active' ? 'Frozen' : 'Active'}')">${a.status === 'Active' ? 'Đóng băng TK' : 'Kích hoạt TK'}</button>` : ''}
+              </div>
+              ${cardsHtml}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${u.fullName}</div>
+              <div class="mono" style="font-size:12px;color:var(--text-muted);">@${u.username} · ${u.role}</div>
+            </td>
+            <td style="font-size:12.5px;">
+              <div>${u.email}</div>
+              <div class="mono" style="color:var(--text-muted);">${u.phone} · CCCD: ${u.identityNumber}</div>
+            </td>
+            <td>
+              ${statusBadgeHtml(u.status)}
+              ${(currentUserRole === 'Admin' || currentUserRole === 'BankStaff') && u.role === 'Customer' ? `<div style="margin-top:6px;"><button class="btn btn-secondary btn-sm" onclick="toggleUserStatus(${u.id}, '${u.status === 'Active' ? 'Locked' : 'Active'}')">${u.status === 'Active' ? 'Khóa User' : 'Mở khóa'}</button></div>` : ''}
+            </td>
+            <td>${accountsHtml || '<span style="color:var(--text-muted);">Không có TK</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAdminTxs(txs) {
+      document.getElementById('adminTxBody').innerHTML = txs.map(t => `
+        <tr>
+          <td class="mono">${t.referenceCode}</td>
+          <td class="mono">${t.accountNumber}</td>
+          <td>${txTypeLabel(t.type)}</td>
+          <td><span class="badge badge-info">${t.channel}</span> <span class="mono" style="font-size:11px;">${t.authMethod || ''}</span></td>
+          <td class="mono ${isCreditType(t.type) ? 'amount-plus' : 'amount-minus'}">${formatVND(t.amount)}</td>
+          <td>${statusBadgeHtml(t.status)}</td>
+          <td>${t.description}</td>
+          <td style="font-size:12px;color:var(--text-muted);">${formatDateTime(t.createdAt)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminLogs(logs) {
+      document.getElementById('adminLogsBody').innerHTML = logs.map(l => `
+        <tr>
+          <td style="font-size:12px;color:var(--text-muted);">${formatDateTime(l.createdAt)}</td>
+          <td class="mono">${l.username || 'System'}</td>
+          <td><span class="badge badge-info mono">${l.action}</span></td>
+          <td>${l.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openReplenishModal(id, code) {
+      document.getElementById('replenishMachineId').value = id;
+      document.getElementById('replenishMachineLabel').textContent = code;
+      openAdminModal('replenishModal');
+    }
+
+    async function submitReplenishForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('replenishMachineId').value;
+      try {
+        await apiFetch(`/api/admin/atm-machines/${id}/replenish`, {
+          method: 'POST',
+          body: JSON.stringify({
+            add500k: Number(document.getElementById('rep500').value || 0),
+            add200k: Number(document.getElementById('rep200').value || 0),
+            add100k: Number(document.getElementById('rep100').value || 0),
+            add50k: Number(document.getElementById('rep50').value || 0)
+          })
+        });
+        showToast('Tiếp quỹ theo mệnh giá thành công!');
+        closeAdminModal('replenishModal');
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openReconcileModal(id, code, cash) {
+      document.getElementById('reconcileMachineId').value = id;
+      document.getElementById('reconcileMachineLabel').textContent = code;
+      document.getElementById('reconcilePhysicalCash').value = cash;
+      document.getElementById('reconcileNote').value = '';
+      openAdminModal('reconcileModal');
+    }
+
+    async function submitReconcileForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('reconcileMachineId').value;
+      try {
+        const res = await apiFetch(`/api/admin/atm-machines/${id}/reconcile`, {
+          method: 'POST',
+          body: JSON.stringify({
+            reportedPhysicalCash: Number(document.getElementById('reconcilePhysicalCash').value),
+            note: document.getElementById('reconcileNote').value.trim() || null
+          })
+        });
+        showToast(`Đối soát ${res.data.machineCode}: ${res.data.status}`);
+        closeAdminModal('reconcileModal');
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleAtmStatus(id, status) {
+      try {
+        await apiFetch(`/api/admin/atm-machines/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status })
+        });
+        showToast(`Đã chuyển máy ATM sang ${status}`);
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function createAtmMachine(e) {
+      e.preventDefault();
+      try {
+        await apiFetch('/api/admin/atm-machines', {
+          method: 'POST',
+          body: JSON.stringify({
+            machineCode: document.getElementById('newAtmCode').value.trim(),
+            location: document.getElementById('newAtmLocation').value.trim(),
+            cashAvailable: Number(document.getElementById('newAtmCash').value)
+          })
+        });
+        showToast('Thêm máy ATM mới thành công!');
+        e.target.reset();
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleUserStatus(id, status) {
+      try {
+        await apiFetch(`/api/admin/users/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status })
+        });
+        showToast(`Đã cập nhật trạng thái người dùng: ${status}`);
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleAccountStatus(id, status) {
+      try {
+        await apiFetch(`/api/admin/accounts/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status })
+        });
+        showToast(`Đã cập nhật trạng thái tài khoản: ${status}`);
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function unlockCard(cardId) {
+      try {
+        await apiFetch(`/api/admin/cards/${cardId}/unlock`, { method: 'PATCH' });
+        showToast('Đã mở khóa / cấp trả thẻ ATM thành công!');
+        await loadAdminAll();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

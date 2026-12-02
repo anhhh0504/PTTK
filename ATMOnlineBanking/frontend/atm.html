@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mô phỏng Cây ATM — NovaBank</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">NB</div>
+        <div>
+          <div class="brand-title">NovaBank</div>
+          <div class="brand-sub">ATM Kiosk 24/7</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link">Tổng quan tài khoản</a>
+        <a href="transfer.html" class="nav-link">Chuyển khoản & Hóa đơn</a>
+        <a href="atm.html" class="nav-link active">Cây ATM Mô phỏng</a>
+        <a href="history.html" class="nav-link">Lịch sử giao dịch</a>
+        <a href="admin.html" id="adminNavLink" class="nav-link">Quản trị & Vận hành</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="name" id="sidebarUserName">Khách giao dịch ATM</div>
+          <div class="role" id="sidebarUserRole">Đưa thẻ & PIN để dùng</div>
+        </div>
+        <a href="login.html" id="guestLoginHint" class="btn btn-primary btn-sm">Đăng nhập Online Banking</a>
+        <button id="logoutBtn" class="btn btn-secondary btn-sm" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Cây ATM Mô phỏng (CardReader · CashDispenser · Keypad · Screen · Printer)</h1>
+          <p>Chuỗi màn hình ATM chuẩn: Chờ thẻ → Chờ PIN → Chọn giao dịch → Đang xử lý → Trả thẻ, kèm Giữ thẻ & Đảo giao dịch</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="badge badge-info" id="atmMachineStateBadge">ATM: Sẵn sàng</span>
+          <span class="badge badge-info" id="atmSessionStateBadge">Phiên: Chờ thẻ</span>
+          <span class="badge badge-warn hidden" id="atmTimerBadge">Còn: 120s</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <!-- Kiosk ATM -->
+        <div class="atm-kiosk">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div style="font-weight:700;letter-spacing:0.06em;color:#7dd3fc;">NOVABANK ATM TERMINAL</div>
+            <span class="badge badge-info">Sai PIN 3 lần: Giữ thẻ (Retained)</span>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;">
+            <span class="badge badge-success" id="hwCardReader">CardReader: Sẵn sàng</span>
+            <span class="badge badge-success" id="hwKeypad">Keypad: Sẵn sàng</span>
+            <span class="badge badge-success" id="hwCashDispenser">CashDispenser: Sẵn sàng</span>
+            <span class="badge badge-success" id="hwPrinter">ReceiptPrinter: Sẵn sàng</span>
+          </div>
+
+          <div class="form-group">
+            <label>Chọn máy ATM đang sử dụng</label>
+            <select id="atmMachineSelect"></select>
+          </div>
+
+          <div class="atm-screen">
+            <!-- Step 1: Chờ thẻ -> Chờ PIN -->
+            <div id="atmStepAuth">
+              <div style="margin-bottom:14px;">
+                <h2 style="font-size:18px;color:#7dd3fc;" id="atmWelcomeTitle">MÀN HÌNH 1: CHỜ THẺ & NHẬP MÃ PIN</h2>
+                <p style="font-size:13px;color:#bae6fd;" id="atmWelcomeSub">Đưa thẻ vào đầu đọc CardReader, sau đó nhập PIN 6 số trên Keypad.</p>
+              </div>
+
+              <div id="myCardsBox" style="margin-bottom:10px;">
+                <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Thẻ của bạn:</div>
+                <div id="myCardsChips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+              </div>
+
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Thẻ Demo thử nghiệm:</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="chip-btn mono" onclick="insertCard('9704000010000001', '123456')">An: 9704...0001 (PIN 123456)</button>
+                  <button type="button" class="chip-btn mono" onclick="insertCard('9704000010000002', '654321')">Bình: 9704...0002 (PIN 654321)</button>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:16px;align-items:start;">
+                <div>
+                  <div class="form-group">
+                    <label>Số thẻ ATM</label>
+                    <div style="display:flex;gap:6px;">
+                      <input type="text" id="atmCardInput" class="mono" placeholder="9704000010000001">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="startCardSession()">Đưa thẻ</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Mã PIN (6 chữ số)</label>
+                    <input type="password" id="atmPinInput" class="mono" maxlength="6" placeholder="••••••">
+                  </div>
+                  <button type="button" class="btn btn-primary" style="width:100%;" onclick="verifyAtmCard()">Xác nhận thẻ & PIN</button>
+                </div>
+
+                <div>
+                  <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Bàn phím PIN ATM (Keypad)</div>
+                  <div class="keypad">
+                    <button type="button" onclick="pressKeypad('1')">1</button>
+                    <button type="button" onclick="pressKeypad('2')">2</button>
+                    <button type="button" onclick="pressKeypad('3')">3</button>
+                    <button type="button" onclick="pressKeypad('4')">4</button>
+                    <button type="button" onclick="pressKeypad('5')">5</button>
+                    <button type="button" onclick="pressKeypad('6')">6</button>
+                    <button type="button" onclick="pressKeypad('7')">7</button>
+                    <button type="button" onclick="pressKeypad('8')">8</button>
+                    <button type="button" onclick="pressKeypad('9')">9</button>
+                    <button type="button" onclick="clearKeypad()">CLR</button>
+                    <button type="button" onclick="pressKeypad('0')">0</button>
+                    <button type="button" onclick="backspaceKeypad()">⌫</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: ATM Menu -->
+            <div id="atmStepMenu" class="hidden">
+              <div style="display:flex;justify-content:space-between;align-items:start;border-bottom:1px solid rgba(125,211,252,0.2);padding-bottom:12px;margin-bottom:16px;">
+                <div>
+                  <div style="font-size:12px;color:#bae6fd;">Chủ thẻ · Mã phiên <span class="mono" id="atmSessionCodeEl">-</span></div>
+                  <div style="font-size:18px;font-weight:700;" id="atmOwnerName">---</div>
+                  <div class="mono" style="font-size:12.5px;color:#94a3b8;" id="atmCardMasked">---</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:12px;color:#bae6fd;">Số dư khả dụng</div>
+                  <div class="mono" style="font-size:20px;font-weight:800;color:#34d399;" id="atmBalanceEl">0 đ</div>
+                  <div style="font-size:11.5px;color:#94a3b8;">Hạn mức rút hôm nay còn: <span class="mono" id="atmRemainingLimitEl">0 đ</span></div>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:10px;">
+                <button type="button" class="btn btn-primary" onclick="showAtmPanel('withdraw')">Rút tiền mặt</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('transfer')">Chuyển khoản ATM</button>
+                <button type="button" class="btn btn-secondary" onclick="executeInquiry()">Vấn tin & In số dư</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('deposit')">Nộp tiền mặt (CDM)</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('pin')">Đổi mã PIN thẻ</button>
+                <button type="button" class="btn btn-danger" onclick="ejectCard('CustomerCompleted')">Trả thẻ / Kết thúc</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Withdraw -->
+            <div id="atmStepWithdraw" class="hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+                <h3 style="color:#7dd3fc;">Rút tiền mặt (CashDispenser)</h3>
+                <span class="mono" style="font-size:11px;color:#94a3b8;" id="atmWithdrawIdemEl"></span>
+              </div>
+              <div class="grid-3" style="gap:10px;margin-bottom:12px;">
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(100000)">100.000đ</button>
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(200000)">200.000đ</button>
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(500000)">500.000đ</button>
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(1000000)">1.000.000đ</button>
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(2000000)">2.000.000đ</button>
+                <button type="button" class="btn btn-secondary mono" onclick="executeWithdraw(5000000)">5.000.000đ</button>
+              </div>
+              <div class="form-group">
+                <label>Hoặc nhập số khác (bội số 50.000đ)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="customWithdrawAmount" class="mono" min="50000" step="50000" placeholder="1500000">
+                  <button type="button" class="btn btn-primary" onclick="executeWithdraw()">Rút tiền</button>
+                </div>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fcd34d;margin-bottom:12px;cursor:pointer;">
+                <input type="checkbox" id="simulateDispenserJam" style="width:auto;">
+                Mô phỏng kẹt khay nhả tiền (Test nhánh Break → Lệnh Đảo giao dịch hoàn tiền)
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="showAtmPanel('menu')">← Quay lại Menu</button>
+            </div>
+
+            <!-- Step 4: ATM Transfer -->
+            <div id="atmStepTransfer" class="hidden">
+              <h3 style="margin-bottom:12px;color:#7dd3fc;">Chuyển khoản tại cây ATM (Nội bộ / Liên ngân hàng)</h3>
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label>Phạm vi</label>
+                  <select id="atmTransferScope" onchange="onAtmTransferScopeChange()">
+                    <option value="Internal">Nội bộ NovaBank</option>
+                    <option value="Interbank">Liên ngân hàng (NAPAS)</option>
+                  </select>
+                </div>
+                <div class="form-group hidden" id="atmExternalBankGroup">
+                  <label>Ngân hàng nhận</label>
+                  <select id="atmExternalBankCode">
+                    <option value="Vietcombank">Vietcombank</option>
+                    <option value="BIDV">BIDV</option>
+                    <option value="Techcombank">Techcombank</option>
+                    <option value="MB">MB Bank</option>
+                    <option value="ACB">ACB</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Số tài khoản nhận</label>
+                <input type="text" id="atmTransferToAccount" class="mono" value="1000100002" placeholder="1000100002">
+              </div>
+              <div class="form-group">
+                <label>Số tiền chuyển (VND)</label>
+                <input type="number" id="atmTransferAmount" class="mono" min="10000" step="10000" value="500000">
+              </div>
+              <div class="form-group">
+                <label>Nội dung</label>
+                <input type="text" id="atmTransferNote" value="Chuyển khoản tại máy ATM">
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn btn-primary" onclick="executeAtmTransfer()">Xác nhận chuyển</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('menu')">Quay lại</button>
+              </div>
+            </div>
+
+            <!-- Step 5: Deposit -->
+            <div id="atmStepDeposit" class="hidden">
+              <h3 style="margin-bottom:12px;color:#7dd3fc;">Nộp tiền mặt vào máy ATM</h3>
+              <div class="form-group">
+                <label>Số tiền nộp (bội số 50.000đ, tối đa 100.000.000đ)</label>
+                <input type="number" id="atmDepositAmount" class="mono" min="50000" step="50000" value="1000000">
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn btn-primary" onclick="executeAtmDeposit()">Xác nhận nộp tiền</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('menu')">Quay lại</button>
+              </div>
+            </div>
+
+            <!-- Step 6: Change PIN -->
+            <div id="atmStepPin" class="hidden">
+              <h3 style="margin-bottom:12px;color:#7dd3fc;">Đổi mã PIN thẻ ATM</h3>
+              <div class="form-group">
+                <label>Mã PIN mới (6 chữ số)</label>
+                <input type="password" id="atmNewPin" class="mono" maxlength="6" placeholder="••••••">
+              </div>
+              <div class="form-group">
+                <label>Nhập lại mã PIN mới</label>
+                <input type="password" id="atmConfirmPin" class="mono" maxlength="6" placeholder="••••••">
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn btn-primary" onclick="executeChangePin()">Cập nhật PIN</button>
+                <button type="button" class="btn btn-secondary" onclick="showAtmPanel('menu')">Quay lại</button>
+              </div>
+            </div>
+
+            <!-- Step 7: ReceiptPrinter -->
+            <div id="atmStepReceipt" class="hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 id="atmReceiptTitle" style="color:#34d399;">BIÊN LAI GIAO DỊCH ATM (ReceiptPrinter)</h3>
+                <span class="badge badge-success" id="atmReceiptBadge">Thành công</span>
+              </div>
+              <div id="atmReceiptContent" style="padding:14px;background:rgba(2,6,23,0.45);border-radius:10px;border:1px dashed rgba(125,211,252,0.35);margin-bottom:14px;"></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="renderAtmHeaderInfo(); showAtmPanel('menu')">Giao dịch khác</button>
+                <button type="button" class="btn btn-secondary hidden" id="replayWithdrawBtn" onclick="replayLastWithdraw()">Gửi lại cùng IdempotencyKey</button>
+                <button type="button" class="btn btn-danger" onclick="ejectCard('CustomerCompleted')">Trả thẻ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Machines List + Denominations -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Trạng thái & Cơ cấu tiền mặt từng máy ATM</div>
+            <button class="btn btn-secondary btn-sm" onclick="loadAtmMachines()">Làm mới</button>
+          </div>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+            Vòng đời ATM: <span class="mono">Off → Online (Sẵn sàng) → Serving (Đang phục vụ) → Online / OutOfCash / Maintenance</span>.
+          </p>
+          <div id="machinesStatusList" style="display:grid;gap:10px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/atm.js"></script>
+</body>
+</html>

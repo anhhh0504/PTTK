@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch sử giao dịch — NovaBank</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">NB</div>
+        <div>
+          <div class="brand-title">NovaBank</div>
+          <div class="brand-sub">Digital Banking</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link">Tổng quan tài khoản</a>
+        <a href="transfer.html" class="nav-link">Chuyển khoản & Hóa đơn</a>
+        <a href="atm.html" class="nav-link">Cây ATM Mô phỏng</a>
+        <a href="history.html" class="nav-link active">Lịch sử giao dịch</a>
+        <a href="admin.html" id="adminNavLink" class="nav-link">Quản trị & Vận hành</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="name" id="sidebarUserName">---</div>
+          <div class="role" id="sidebarUserRole">---</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Sao kê & Lịch sử giao dịch</h1>
+          <p>Tra cứu toàn bộ giao dịch Online/Mobile Banking và ATM theo bộ lọc chi tiết</p>
+        </div>
+        <button class="btn btn-secondary" onclick="exportCsv()">Xuất file CSV</button>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="grid-4">
+          <div class="form-group">
+            <label>Tài khoản</label>
+            <select id="filterAccountId">
+              <option value="">Tất cả tài khoản</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kênh giao dịch</label>
+            <select id="filterChannel">
+              <option value="">Tất cả kênh</option>
+              <option value="Mobile">Mobile / Digital Banking</option>
+              <option value="Online">Online Banking</option>
+              <option value="ATM">Máy ATM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Loại giao dịch</label>
+            <select id="filterType">
+              <option value="">Tất cả loại</option>
+              <option value="TransferOut">Chuyển tiền nội bộ</option>
+              <option value="InterbankOut">Chuyển liên ngân hàng</option>
+              <option value="TransferIn">Nhận tiền đến</option>
+              <option value="BillPayment">Thanh toán hóa đơn</option>
+              <option value="AtmWithdraw">Rút tiền ATM</option>
+              <option value="AtmDeposit">Nộp tiền ATM</option>
+              <option value="AtmTransferOut">Chuyển khoản tại ATM</option>
+              <option value="AtmInquiry">Vấn tin số dư ATM</option>
+              <option value="Reversal">Đảo giao dịch (Reversal)</option>
+              <option value="Deposit">Nạp tiền / Tất toán</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tìm kiếm mã GD / nội dung</label>
+            <input type="text" id="filterSearch" placeholder="TXN, TRF, REV, nội dung...">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0;width:180px;">
+            <label>Từ ngày</label>
+            <input type="date" id="filterFromDate">
+          </div>
+          <div class="form-group" style="margin-bottom:0;width:180px;">
+            <label>Đến ngày</label>
+            <input type="date" id="filterToDate">
+          </div>
+          <button class="btn btn-primary" onclick="loadHistory(1)">Lọc giao dịch</button>
+          <button class="btn btn-secondary" onclick="resetFilters()">Đặt lại</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã GD</th>
+                <th>Tài khoản</th>
+                <th>Loại GD</th>
+                <th>Kênh / Xác thực</th>
+                <th>Số tiền</th>
+                <th>Số dư sau GD</th>
+                <th>Trạng thái</th>
+                <th>Nội dung</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+          <div id="paginationInfo" style="font-size:13px;color:var(--text-muted);"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="prevPageBtn" onclick="changePage(-1)">Trang trước</button>
+            <button class="btn btn-secondary btn-sm" id="nextPageBtn" onclick="changePage(1)">Trang sau</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let lastItems = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = requireAuth();
+      if (!user) return;
+      await loadAccountFilter();
+      await loadHistory(1);
+    });
+
+    async function loadAccountFilter() {
+      const res = await apiFetch('/api/accounts');
+      const select = document.getElementById('filterAccountId');
+      (res.data || []).forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = `${a.accountNumber} (${a.accountType})`;
+        select.appendChild(opt);
+      });
+    }
+
+    async function loadHistory(page = 1) {
+      currentPage = page;
+      const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+      const accountId = document.getElementById('filterAccountId').value;
+      const channel = document.getElementById('filterChannel').value;
+      const type = document.getElementById('filterType').value;
+      const search = document.getElementById('filterSearch').value.trim();
+      const fromDate = document.getElementById('filterFromDate').value;
+      const toDate = document.getElementById('filterToDate').value;
+
+      if (accountId) params.set('accountId', accountId);
+      if (channel) params.set('channel', channel);
+      if (type) params.set('type', type);
+      if (search) params.set('search', search);
+      if (fromDate) params.set('fromDate', fromDate);
+      if (toDate) params.set('toDate', toDate);
+
+      try {
+        const res = await apiFetch(`/api/transactions?${params.toString()}`);
+        const d = res.data;
+        lastItems = d.items || [];
+        totalPages = Math.max(1, d.totalPages || 1);
+
+        const tbody = document.getElementById('historyTableBody');
+        if (!lastItems.length) {
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">Không tìm thấy giao dịch phù hợp.</td></tr>';
+        } else {
+          tbody.innerHTML = lastItems.map(t => {
+            const credit = isCreditType(t.type);
+            return `
+              <tr>
+                <td class="mono">${t.referenceCode}</td>
+                <td class="mono">${t.accountNumber}</td>
+                <td>${txTypeLabel(t.type)}</td>
+                <td><span class="badge badge-info">${t.channel}${t.atmMachineCode ? ' · ' + t.atmMachineCode : ''}</span> <span class="mono" style="font-size:11px;">${t.authMethod || ''}</span></td>
+                <td class="mono ${credit ? 'amount-plus' : 'amount-minus'}">${credit ? '+' : '-'}${formatVND(t.amount)}</td>
+                <td class="mono">${formatVND(t.balanceAfter)}</td>
+                <td>${statusBadgeHtml(t.status)}</td>
+                <td>${t.description}</td>
+                <td style="font-size:12.5px;color:var(--text-muted);">${formatDateTime(t.createdAt)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        document.getElementById('paginationInfo').textContent = `Trang ${d.page} / ${totalPages} (Tổng ${d.totalCount} giao dịch)`;
+        document.getElementById('prevPageBtn').disabled = d.page <= 1;
+        document.getElementById('nextPageBtn').disabled = d.page >= totalPages;
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function changePage(delta) {
+      const next = currentPage + delta;
+      if (next >= 1 && next <= totalPages) loadHistory(next);
+    }
+
+    function resetFilters() {
+      ['filterAccountId', 'filterChannel', 'filterType', 'filterSearch', 'filterFromDate', 'filterToDate'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      loadHistory(1);
+    }
+
+    function exportCsv() {
+      if (!lastItems.length) {
+        showToast('Không có dữ liệu để xuất CSV.', 'error');
+        return;
+      }
+      const header = ['MaGD', 'SoTaiKhoan', 'LoaiGD', 'Kenh', 'XacThuc', 'SoTien', 'SoDuSau', 'TrangThai', 'NoiDung', 'ThoiGian'];
+      const rows = lastItems.map(t => [
+        t.referenceCode,
+        t.accountNumber,
+        txTypeLabel(t.type),
+        t.channel,
+        t.authMethod || '',
+        (isCreditType(t.type) ? '' : '-') + t.amount,
+        t.balanceAfter,
+        t.status,
+        `"${(t.description || '').replace(/"/g, '""')}"`,
+        formatDateTime(t.createdAt)
+      ]);
+      const csv = '\uFEFF' + [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sao-ke-novabank-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

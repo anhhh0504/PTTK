@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tổng quan tài khoản — NovaBank</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">NB</div>
+        <div>
+          <div class="brand-title">NovaBank</div>
+          <div class="brand-sub">Digital Banking</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link active">Tổng quan tài khoản</a>
+        <a href="transfer.html" class="nav-link">Chuyển khoản & Hóa đơn</a>
+        <a href="atm.html" class="nav-link">Cây ATM Mô phỏng</a>
+        <a href="history.html" class="nav-link">Lịch sử giao dịch</a>
+        <a href="admin.html" id="adminNavLink" class="nav-link">Quản trị & Vận hành</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="name" id="sidebarUserName">---</div>
+          <div class="role" id="sidebarUserRole">---</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Tổng quan Tài khoản, Thẻ & Tiết kiệm</h1>
+          <p>Quản lý số dư, khóa thẻ khẩn cấp, cài đặt hạn mức và mở sổ tiết kiệm trực tuyến</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" onclick="openModal('openAccountModal')">+ Mở tài khoản</button>
+          <button class="btn btn-secondary" onclick="openSavingsModal()">+ Gửi tiết kiệm</button>
+          <a href="transfer.html" class="btn btn-primary">Chuyển tiền / Hóa đơn</a>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <div class="stat-label">Tổng số dư khả dụng</div>
+          <div class="stat-value mono" id="totalBalanceEl">0 đ</div>
+          <div class="stat-sub">Tính trên tất cả tài khoản VND</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tài khoản hoạt động</div>
+          <div class="stat-value mono" id="totalAccountsEl">0</div>
+          <div class="stat-sub">Thanh toán & Tiết kiệm</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Số thẻ ATM liên kết</div>
+          <div class="stat-value mono" id="totalCardsEl">0</div>
+          <div class="stat-sub">Hỗ trợ khóa thẻ khẩn cấp 24/7</div>
+        </div>
+      </div>
+
+      <h2 style="font-size:17px;margin-bottom:14px;">Danh sách Tài khoản & Thẻ ATM</h2>
+      <div id="accountsContainer" class="grid-2" style="margin-bottom:28px;"></div>
+
+      <div class="card" style="margin-bottom:28px;">
+        <div class="card-header">
+          <div class="card-title">Sổ tiết kiệm trực tuyến có kỳ hạn</div>
+          <button class="btn btn-primary btn-sm" onclick="openSavingsModal()">+ Mở sổ mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã sổ</th>
+                <th>Tài khoản nguồn</th>
+                <th>Số tiền gốc</th>
+                <th>Kỳ hạn / Lãi suất</th>
+                <th>Ngày đáo hạn</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="savingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:28px;">
+        <div class="card-header">
+          <div class="card-title">Thiết bị đăng nhập tin cậy (Quy tắc QĐ 2345/QĐ-NHNN)</div>
+          <span class="badge badge-info">Thiết bị mới bắt buộc eKYC Sinh trắc học</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã thiết bị</th>
+                <th>Tên thiết bị</th>
+                <th>Trạng thái</th>
+                <th>Lần cuối dùng</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="devicesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Giao dịch gần đây</div>
+          <a href="history.html" class="btn btn-secondary btn-sm">Xem toàn bộ sao kê</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã tham chiếu</th>
+                <th>Loại giao dịch</th>
+                <th>Kênh</th>
+                <th>Xác thực</th>
+                <th>Số tiền</th>
+                <th>Số dư sau GD</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="recentTxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Mở tài khoản mới -->
+  <div class="modal-backdrop" id="openAccountModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Mở tài khoản ngân hàng mới</div>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('openAccountModal')">Đóng</button>
+      </div>
+      <form id="openAccountForm">
+        <div class="form-group">
+          <label>Loại tài khoản</label>
+          <select id="newAccountType">
+            <option value="Checking">Tài khoản Thanh toán (Checking - Kèm thẻ ATM)</option>
+            <option value="Savings">Tài khoản Tiết kiệm (Savings)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mã PIN thẻ ATM (nếu mở Checking)</label>
+          <input type="password" id="newAccountPin" value="123456" maxlength="6" pattern="\d{6}" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận mở tài khoản</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Mở Sổ tiết kiệm -->
+  <div class="modal-backdrop" id="openSavingsModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Mở Sổ tiết kiệm trực tuyến</div>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('openSavingsModal')">Đóng</button>
+      </div>
+      <form id="openSavingsForm">
+        <div class="form-group">
+          <label>Tài khoản nguồn</label>
+          <select id="savingsSourceAccount" required></select>
+        </div>
+        <div class="form-group">
+          <label>Số tiền gửi (tối thiểu 1.000.000đ)</label>
+          <input type="number" id="savingsAmount" class="mono" min="1000000" step="500000" value="5000000" required>
+        </div>
+        <div class="form-group">
+          <label>Kỳ hạn gửi</label>
+          <select id="savingsTerm">
+            <option value="1">1 tháng (4.20%/năm)</option>
+            <option value="3">3 tháng (4.80%/năm)</option>
+            <option value="6" selected>6 tháng (5.80%/năm)</option>
+            <option value="12">12 tháng (6.60%/năm)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận gửi tiết kiệm</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nạp tiền trực tuyến -->
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Nạp tiền vào STK <span class="mono" id="depositAccountLabel"></span></div>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('depositModal')">Đóng</button>
+      </div>
+      <form id="depositForm">
+        <input type="hidden" id="depositAccountId">
+        <div class="form-group">
+          <label>Số tiền nạp (VND)</label>
+          <input type="number" id="depositAmount" min="10000" step="10000" required>
+        </div>
+        <div class="form-group">
+          <label>Ghi chú</label>
+          <input type="text" id="depositDesc" value="Nạp tiền trực tuyến vào tài khoản">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận nạp tiền</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Hạn mức -->
+  <div class="modal-backdrop" id="limitsModal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title">Cập nhật hạn mức giao dịch ngày</div>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('limitsModal')">Đóng</button>
+      </div>
+      <form id="limitsForm">
+        <input type="hidden" id="limitsAccountId">
+        <div class="form-group">
+          <label>Hạn mức chuyển khoản / ngày (VND)</label>
+          <input type="number" id="limitTransferInput" min="1000000" max="1000000000" step="1000000" required>
+        </div>
+        <div class="form-group">
+          <label>Hạn mức rút tiền ATM / ngày (VND)</label>
+          <input type="number" id="limitWithdrawInput" min="1000000" max="200000000" step="1000000" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Lưu hạn mức</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

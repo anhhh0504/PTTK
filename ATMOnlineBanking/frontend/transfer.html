@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chuyển khoản & Thanh toán hóa đơn — NovaBank</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="index.html" class="brand">
+        <div class="brand-logo">NB</div>
+        <div>
+          <div class="brand-title">NovaBank</div>
+          <div class="brand-sub">Digital Banking</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link">Tổng quan tài khoản</a>
+        <a href="transfer.html" class="nav-link active">Chuyển khoản & Hóa đơn</a>
+        <a href="atm.html" class="nav-link">Cây ATM Mô phỏng</a>
+        <a href="history.html" class="nav-link">Lịch sử giao dịch</a>
+        <a href="admin.html" id="adminNavLink" class="nav-link">Quản trị & Vận hành</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="name" id="sidebarUserName">---</div>
+          <div class="role" id="sidebarUserRole">---</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Chuyển khoản & Thanh toán Hóa đơn (QĐ 2345/QĐ-NHNN)</h1>
+          <p>Hỗ trợ chuyển trong/ngoài ngân hàng, tự động chọn OTP hoặc Sinh trắc học theo hạn mức & thiết bị</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTransferTab('transfer', this)">Chuyển khoản Trong / Ngoài ngân hàng</button>
+        <button class="tab-btn" onclick="switchTransferTab('bills', this)">Thanh toán Hóa đơn (Điện/Nước/Net)</button>
+      </div>
+
+      <!-- TAB 1: CHUYỂN KHOẢN -->
+      <section id="tabTransferSection">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Lệnh chuyển tiền</div>
+              <span class="badge badge-info mono" id="transferIdemBadge">Key: ---</span>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Danh bạ thụ hưởng đã lưu:</div>
+              <div id="beneficiariesChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+
+            <form id="transferForm">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Loại chuyển khoản</label>
+                  <select id="transferScope" onchange="onScopeChange()">
+                    <option value="Internal">Trong ngân hàng (NovaBank - 0đ)</option>
+                    <option value="Interbank">Liên ngân hàng (Chuyển mạch Napas)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Tài khoản nguồn</label>
+                  <select id="fromAccountSelect" required></select>
+                </div>
+              </div>
+
+              <div id="interbankFields" class="grid-2 hidden">
+                <div class="form-group">
+                  <label>Ngân hàng thụ hưởng</label>
+                  <select id="externalBankCode">
+                    <option value="Vietcombank">Vietcombank (VCB)</option>
+                    <option value="BIDV">BIDV</option>
+                    <option value="Techcombank">Techcombank (TCB)</option>
+                    <option value="MB">MB Bank</option>
+                    <option value="ACB">ACB</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Tên người nhận (Liên ngân hàng)</label>
+                  <input type="text" id="externalOwnerName" placeholder="NGUYEN VAN A">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Số tài khoản thụ hưởng</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="text" id="toAccountInput" class="mono" placeholder="Ví dụ: 1000100002" required>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="saveCurrentToBeneficiaries()">+ Lưu danh bạ</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                  <button type="button" class="chip-btn" onclick="setQuickRecipient('1000100001','Internal')">TK An (1000100001)</button>
+                  <button type="button" class="chip-btn" onclick="setQuickRecipient('1000100002','Internal')">TK Bình (1000100002)</button>
+                </div>
+              </div>
+
+              <div id="recipientPreview" style="padding:10px 12px;border-radius:10px;background:#0d1526;border:1px solid var(--border);margin-bottom:14px;font-size:13.5px;">
+                <span style="color:var(--text-muted);">Nhập số tài khoản thụ hưởng để kiểm tra tên chủ tài khoản.</span>
+              </div>
+
+              <div class="form-group">
+                <label>Số tiền chuyển (VND)</label>
+                <input type="number" id="transferAmount" class="mono" min="1000" step="1000" value="500000" required>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                  <button type="button" class="chip-btn" onclick="setQuickAmount(500000)">500.000đ (OTP)</button>
+                  <button type="button" class="chip-btn" onclick="setQuickAmount(5000000)">5.000.000đ (OTP)</button>
+                  <button type="button" class="chip-btn" onclick="setQuickAmount(12000000)">12.000.000đ (Sinh trắc &gt;10tr)</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Nội dung chuyển khoản</label>
+                <input type="text" id="transferNote" value="Chuyển khoản trực tuyến" maxlength="250">
+              </div>
+
+              <div style="padding:12px;border-radius:10px;background:#0d1526;border:1px solid var(--border);margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <span style="font-size:13px;font-weight:600;">Xác thực giao dịch (QĐ 2345/QĐ-NHNN)</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="checkAuthPolicy()">Kiểm tra & Lấy OTP</button>
+                </div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" id="simulateNewDevice" style="width:auto;"> Giao dịch trên thiết bị mới (ép Sinh trắc học)
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" id="simulateTimeout" style="width:auto;"> Mô phỏng Timeout Hệ thống Lõi
+                  </label>
+                </div>
+                <div id="authPolicyResult" style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
+                  Bấm "Kiểm tra & Lấy OTP" để hệ thống xác định phương thức OTP hoặc Sinh trắc học.
+                </div>
+
+                <div id="otpInputBox" class="hidden">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label>Nhập mã OTP/SMS (<span class="mono" id="demoOtpHint" style="color:#34d399;"></span>)</label>
+                    <input type="text" id="transferOtpInput" class="mono" placeholder="6 chữ số OTP">
+                  </div>
+                </div>
+                <div id="biometricInputBox" class="hidden">
+                  <div style="padding:10px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);display:grid;gap:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span style="font-size:13px;">Hệ thống định danh điện tử (eKYC / CCCD gắn chip)</span>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="performBiometricEkyc()">Quét khuôn mặt eKYC</button>
+                    </div>
+                    <div id="biometricStatusText" class="mono" style="font-size:12px;color:#fcd34d;">Chưa đối chiếu sinh trắc học.</div>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" id="transferSubmitBtn" class="btn btn-primary" style="width:100%;">Xác nhận chuyển khoản</button>
+            </form>
+          </div>
+
+          <div class="card hidden" id="receiptCard" style="border-color:rgba(16,185,129,0.5);">
+            <div class="card-header">
+              <div class="card-title" style="color:#34d399;">Biên lai Chuyển khoản Thành công</div>
+              <span class="badge badge-success" id="receiptStatusBadge">Completed</span>
+            </div>
+            <div id="receiptBody"></div>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="replayTransferBtn" style="margin-top:12px;" onclick="replayLastTransfer()">Gửi lại cùng IdempotencyKey (Kiểm tra không trừ 2 lần)</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <div class="card-title">Lịch sử chuyển khoản của bạn</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã lệnh</th>
+                  <th>Loại / Xác thực</th>
+                  <th>Tài khoản gửi</th>
+                  <th>Tài khoản nhận</th>
+                  <th>Số tiền & Phí</th>
+                  <th>Nội dung</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="transferHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: THANH TOÁN HÓA ĐƠN -->
+      <section id="tabBillsSection" class="hidden">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Thanh toán hóa đơn trực tuyến</div>
+              <span class="badge badge-info">24/7</span>
+            </div>
+            <form id="billPaymentForm">
+              <div class="form-group">
+                <label>Tài khoản thanh toán</label>
+                <select id="billAccountSelect" required></select>
+              </div>
+              <div class="form-group">
+                <label>Dịch vụ / Nhà cung cấp</label>
+                <select id="billProviderSelect">
+                  <option value="EVN">Tiền Điện — Tập đoàn Điện lực EVN</option>
+                  <option value="WATER">Tiền Nước — Cấp nước Đô thị</option>
+                  <option value="TELECOM">Internet & Di động — VNPT / Viettel</option>
+                  <option value="TUITION">Học phí Đại học</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mã khách hàng / Mã hóa đơn</label>
+                <input type="text" id="billCustomerRef" class="mono" value="PD0100099881" required>
+              </div>
+              <div class="form-group">
+                <label>Số tiền hóa đơn (VND)</label>
+                <input type="number" id="billAmount" class="mono" min="10000" step="1000" value="450000" required>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="requestBillOtp()">Lấy mã OTP thanh toán</button>
+                <span class="mono" id="billOtpHint" style="font-size:13px;color:#34d399;"></span>
+              </div>
+              <div class="form-group">
+                <label>Mã OTP (hoặc tích Sinh trắc học nếu &gt; 10 triệu)</label>
+                <input type="text" id="billOtpInput" class="mono" placeholder="Nhập OTP 6 số">
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="billBiometricCheck" style="width:auto;"> Xác thực Sinh trắc học (khi hóa đơn &gt; 10tr hoặc tổng ngày &gt; 20tr)
+              </label>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Thanh toán hóa đơn ngay</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Lịch sử thanh toán hóa đơn</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã HĐ</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Mã KH</th>
+                    <th>Số tiền</th>
+                    <th>Thời gian</th>
+                  </tr>
+                </thead>
+                <tbody id="billHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/transfer.js"></script>
+</body>
+</html>

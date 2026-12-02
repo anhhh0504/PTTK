@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovaBank — Hệ thống ATM & Ngân hàng trực tuyến</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NB</div>
+      <div>
+        <div class="brand-title">NovaBank</div>
+        <div class="brand-sub">ATM & Online Banking System</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="atm.html" class="btn btn-secondary">Mô phỏng Cây ATM</a>
+      <a href="login.html" class="btn btn-primary" id="topAuthBtn">Đăng nhập / Đăng ký</a>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:center;" class="hero-grid">
+      <div>
+        <span class="badge badge-info" style="margin-bottom:14px;">Đồ án 9 — Hệ thống ATM & Ngân hàng Trực tuyến</span>
+        <h1>Giao dịch tài chính thông minh, <span class="highlight">tuân thủ QĐ 2345/QĐ-NHNN</span></h1>
+        <p style="color:var(--text-muted);font-size:16px;margin-bottom:24px;">
+          Tích hợp đầy đủ ATM (rút/nộp theo mệnh giá, chuyển khoản, vấn tin, giữ thẻ, đảo giao dịch khi lỗi nhả tiền, đối soát cuối ngày) và Ngân hàng Trực tuyến (nội bộ, liên ngân hàng, hóa đơn, tiết kiệm, khóa thẻ khẩn cấp).
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="login.html" class="btn btn-primary">Mở Ngân hàng Trực tuyến</a>
+          <a href="atm.html" class="btn btn-secondary">Trải nghiệm Cây ATM ngay</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Tài khoản Demo theo Tác nhân</div>
+          <span class="badge badge-success">Sẵn sàng</span>
+        </div>
+        <div style="display:grid;gap:10px;font-size:13px;">
+          <div style="padding:10px;border-radius:10px;background:#0d1526;border:1px solid var(--border);">
+            <div style="font-weight:600;color:#34d399;">Khách hàng 1 — Nguyễn Văn An</div>
+            <div class="mono">User: nguyenvana | Pass: User@123</div>
+            <div class="mono" style="color:var(--text-muted);">STK: 1000100001 | Thẻ: 9704000010000001 | PIN: 123456</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:#0d1526;border:1px solid var(--border);">
+            <div style="font-weight:600;color:#7dd3fc;">Khách hàng 2 — Trần Thị Bình</div>
+            <div class="mono">User: tranthib | Pass: User@123</div>
+            <div class="mono" style="color:var(--text-muted);">STK: 1000100002 | Thẻ: 9704000010000002 | PIN: 654321</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:#0d1526;border:1px solid var(--border);">
+            <div style="font-weight:600;color:#c084fc;">Nhân viên vận hành ATM (Operator)</div>
+            <div class="mono">User: operator | Pass: Operator@123</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:#0d1526;border:1px solid var(--border);">
+            <div style="font-weight:600;color:#38bdf8;">Nhân viên Ngân hàng (BankStaff)</div>
+            <div class="mono">User: staff | Pass: Staff@123</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:#0d1526;border:1px solid var(--border);">
+            <div style="font-weight:600;color:#fcd34d;">Quản trị viên (Admin)</div>
+            <div class="mono">User: admin | Pass: Admin@123</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section style="margin-top:44px;">
+      <h2 style="font-size:20px;margin-bottom:16px;">Kiến trúc & Quy tắc nghiệp vụ trọng tâm</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="font-size:16px;margin-bottom:8px;">Xác thực QĐ 2345/QĐ-NHNN</h3>
+          <p style="font-size:14px;color:var(--text-muted);">Tự động chọn Strategy OTP hoặc Sinh trắc học khi chuyển &gt; 10 triệu/lần, tổng &gt; 20 triệu/ngày hoặc thiết bị mới.</p>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px;margin-bottom:8px;">ATM & Giao dịch đảo (Reversal)</h3>
+          <p style="font-size:14px;color:var(--text-muted);">Chi tiền theo cơ cấu mệnh giá, giữ thẻ khi sai PIN 3 lần, tự động gửi lệnh đảo hoàn tiền nếu khay nhả tiền lỗi.</p>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px;margin-bottom:8px;">Vận hành & Đối soát cuối ngày</h3>
+          <p style="font-size:14px;color:var(--text-muted);">Nhân viên vận hành bật/tắt máy, tiếp quỹ theo từng mệnh giá 50k–500k và đối soát với Ngân hàng lõi.</p>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:36px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Trạng thái mạng lưới máy ATM trực tiếp</div>
+          <a href="atm.html" class="btn btn-secondary btn-sm">Đến cây ATM</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã máy</th>
+                <th>Địa điểm</th>
+                <th>Tiền mặt khả dụng</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="homeAtmTable">
+              <tr><td colspan="4" style="color:var(--text-muted);">Đang tải danh sách máy ATM...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = getCurrentUser();
+      const btn = document.getElementById('topAuthBtn');
+      if (user) {
+        btn.textContent = ['Admin', 'Operator', 'BankStaff'].includes(user.role) ? 'Vào Trang Quản trị' : 'Vào Dashboard';
+        btn.href = ['Admin', 'Operator', 'BankStaff'].includes(user.role) ? 'admin.html' : 'dashboard.html';
+      }
+
+      try {
+        const res = await apiFetch('/api/atm/machines', { skipAuthRedirect: true });
+        const tbody = document.getElementById('homeAtmTable');
+        tbody.innerHTML = (res.data || []).map(m => `
+          <tr>
+            <td class="mono" style="font-weight:700;">${m.machineCode}</td>
+            <td>${m.location}</td>
+            <td class="mono">${formatVND(m.cashAvailable)}</td>
+            <td>${statusBadgeHtml(m.status)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        document.getElementById('homeAtmTable').innerHTML = `<tr><td colspan="4" style="color:#fca5a5;">Không thể tải trạng thái ATM (${err.message}).</td></tr>`;
+      }
+    });
+  </script>
+</body>
+</html>
